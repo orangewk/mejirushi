@@ -1,0 +1,15 @@
+{
+  "name": "orangewk",
+  "description": "Claude Code plugins by orange",
+  "owner": {
+    "name": "orange",
+    "url": "https://github.com/orangewk"
+  },
+  "plugins": [
+    {
+      "name": "mejirushi",
+      "source": "./",
+      "description": "Point at images instead of describing them: an Artifact mark board that Claude reads and replies on."
+    }
+  ]
+}

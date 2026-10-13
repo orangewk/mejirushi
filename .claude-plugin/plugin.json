@@ -1,0 +1,13 @@
+{
+  "name": "mejirushi",
+  "displayName": "Mejirushi mark board",
+  "version": "0.1.0",
+  "description": "Point at images instead of describing them: the user leaves numbered point and line marks with notes on an Artifact board, and Claude reads their exact positions and replies.",
+  "author": {
+    "name": "orange",
+    "url": "https://github.com/orangewk"
+  },
+  "homepage": "https://github.com/orangewk/mejirushi",
+  "repository": "https://github.com/orangewk/mejirushi",
+  "keywords": ["artifacts", "images", "annotation", "feedback", "review"]
+}

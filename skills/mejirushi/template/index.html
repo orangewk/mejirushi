@@ -1,0 +1,165 @@
+<title>Mejirushi board</title>
+<style>
+/* layout: one working column — set chips, frame strip, the picture with pins, then this picture's notes */
+:root{
+  --bg:#f6f4f2; --panel:#ffffff; --fg:#2a2523; --muted:#7a6f6a; --line:#e2dbd6;
+  --pin:#d6336c; --pin-ink:#ffffff; --done:#8a8f98; --sel:#2f6f8f;
+  --f-ui:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1918;--panel:#262220;--fg:#efe9e5;--muted:#a59a94;--line:#3a3431;--pin:#f06595;--pin-ink:#1c1918;--done:#6c717a;--sel:#7fb8d4;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1918;--panel:#262220;--fg:#efe9e5;--muted:#a59a94;--line:#3a3431;--pin:#f06595;--pin-ink:#1c1918;--done:#6c717a;--sel:#7fb8d4;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:15px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding-inline:16px;padding-block:16px 40px;display:grid;gap:14px}
+h1{font-size:20px;font-weight:700;margin:0;text-wrap:balance}
+.hint{color:var(--muted);font-size:13px;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--sel);color:var(--sel);font-weight:700}
+.chip .n{font-family:var(--f-num);font-size:12px;color:var(--pin);margin-left:6px}
+.stage{position:relative;max-width:100%;border:1px solid var(--line);background:var(--panel);cursor:crosshair;user-select:none;line-height:0}
+.stage img{display:block;width:100%;height:auto}
+.pinm{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;background:var(--pin);color:var(--pin-ink);font:700 12px/24px var(--f-num);text-align:center;border:2px solid var(--panel);cursor:pointer}
+.pinm.done{background:var(--done)}
+.pinm.draft{background:transparent;border:2px dashed var(--pin);color:var(--pin)}
+.pinm:focus-visible,.chip:focus-visible,button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.editor{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:10px 12px}
+.editor input{flex:1 1 240px;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+button.act{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+button.act.main{border-color:var(--pin);color:var(--pin);font-weight:700}
+ol.notes{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ol.notes li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;background:var(--panel);border:1px solid var(--line);padding:8px 10px}
+ol.notes li.done .txt{color:var(--done);text-decoration:line-through}
+.num{font:700 13px/22px var(--f-num);color:var(--pin)}
+.txt{overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:12px;font-family:var(--f-num)}
+.stage{touch-action:none}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.stage polyline{fill:none;stroke:var(--pin);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.stage polyline.done{stroke:var(--done)}
+.stage polyline.draft{stroke-dasharray:6 5}
+.empty{color:var(--muted);font-size:14px;padding:12px;border:1px dashed var(--line)}
+.status{font-size:12px;color:var(--muted);font-family:var(--f-num)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=IBM+Plex+Mono:wght@400;700&display=swap">
+
+<div class="wrap">
+  <div>
+    <h1 id="title"></h1>
+    <p class="hint" data-t="hint"></p>
+  </div>
+  <div class="row" id="sets" data-t-label="sets"></div>
+  <div class="row" id="frames" data-t-label="frames"></div>
+  <div class="stage" id="stage" hidden><img id="pic" alt="" draggable="false"><svg id="lines" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+  <div class="editor" id="editor" hidden>
+    <input id="note" data-t-ph="placeholder" data-t-label="note">
+    <button class="act main" id="save" data-t="save"></button>
+    <button class="act" id="cancel" data-t="cancel"></button>
+  </div>
+  <div id="empty" class="empty" data-t="loading"></div>
+  <ol class="notes" id="notes"></ol>
+  <div class="status" id="status"></div>
+</div>
+
+<script>
+// UI text: Japanese when the browser prefers Japanese, English otherwise
+const I18N={
+  ja:{hint:'画像をクリックすると点、ドラッグすると線の目印。ひとことメモを書いて保存。Claude が目印の位置とメモを読みます。',sets:'画像セット',frames:'画像',note:'メモ',placeholder:'例: ここの線が段になっている',save:'保存',cancel:'やめる',
+    loading:'画像を読み込み中。表示されないときは、Claude に「ボードに画像を足して」と頼んでください。',noDb:'保存先に接続できません。claude.ai にサインインして開いてください。',
+    noNote:'（メモなし）',line:n=>`線 ${n} 点 · 始点 `,done:'済',undo:'戻す',del:'消す',
+    notConnected:'保存先に接続できていません',saving:'保存中…',saved:'保存しました',saveFail:'保存できませんでした: ',imgFail:'画像一覧を読めません: ',markFail:'目印を読めません: '},
+  en:{hint:'Click the image to drop a point, drag to draw a line. Add a short note and save. Claude reads where each mark is and what it says.',sets:'Image sets',frames:'Images',note:'Note',placeholder:'e.g. this edge has a step in it',save:'Save',cancel:'Cancel',
+    loading:'Loading images. If nothing appears, ask Claude to add images to the board.',noDb:'Cannot reach the board storage. Open this page signed in to claude.ai.',
+    noNote:'(no note)',line:n=>`line, ${n} points · starts at `,done:'Done',undo:'Reopen',del:'Delete',
+    notConnected:'Not connected to the board storage',saving:'Saving…',saved:'Saved',saveFail:'Could not save: ',imgFail:'Cannot read the image list: ',markFail:'Cannot read the marks: '}
+};
+const T=I18N[/^ja(-|$)/i.test(navigator.language||'')?'ja':'en'];
+document.documentElement.lang=T===I18N.ja?'ja':'en';
+document.getElementById('title').textContent=document.title;
+document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=T[e.dataset.t]});
+document.querySelectorAll('[data-t-label]').forEach(e=>{e.setAttribute('aria-label',T[e.dataset.tLabel])});
+document.querySelectorAll('[data-t-ph]').forEach(e=>{e.placeholder=T[e.dataset.tPh]});
+
+let db=null, images=[], marks=[], curSet=null, curImg=null, draft=null;
+const $=id=>document.getElementById(id);
+const status=t=>{$('status').textContent=t||''};
+
+function setsOf(){const m=new Map();for(const i of images){if(!m.has(i.set))m.set(i.set,i.setLabel||i.set)}return [...m]}
+function imgsOf(s){return images.filter(i=>i.set===s).sort((a,b)=>(a.order||0)-(b.order||0))}
+function marksOf(id){return marks.filter(m=>m.imageId===id).sort((a,b)=>(a.at||0)-(b.at||0))}
+
+function render(){
+  const sets=setsOf();
+  if(!images.length){$('empty').hidden=false;$('stage').hidden=true;$('sets').replaceChildren();$('frames').replaceChildren();$('notes').replaceChildren();return}
+  $('empty').hidden=true;
+  if(!curSet||!sets.find(s=>s[0]===curSet))curSet=sets[sets.length-1][0];
+  const list=imgsOf(curSet);
+  if(!curImg||!list.find(i=>i.id===curImg))curImg=list[0].id;
+  $('sets').replaceChildren(...sets.map(([k,l])=>{const b=document.createElement('button');b.className='chip';b.textContent=l;b.setAttribute('aria-pressed',k===curSet);b.onclick=()=>{curSet=k;curImg=null;draft=null;render()};return b}));
+  $('frames').replaceChildren(...list.map(i=>{const b=document.createElement('button');b.className='chip';b.textContent=i.label;b.setAttribute('aria-pressed',i.id===curImg);const n=marksOf(i.id).filter(m=>!m.done).length;if(n){const s=document.createElement('span');s.className='n';s.textContent=n;b.append(s)}b.onclick=()=>{curImg=i.id;draft=null;render()};return b}));
+  const img=images.find(i=>i.id===curImg);
+  $('stage').hidden=false;
+  if($('pic').getAttribute('src')!==img.path)$('pic').src=img.path;
+  $('pic').alt=img.label;
+  $('stage').querySelectorAll('.pinm').forEach(p=>p.remove());
+  const ms=marksOf(curImg);
+  drawLines(ms);
+  ms.forEach((m,k)=>$('stage').append(pin(m.x,m.y,k+1,m.done?'done':'')));
+  if(draft)$('stage').append(pin(draft.x,draft.y,ms.length+1,'draft'));
+  $('editor').hidden=!draft;
+  $('notes').replaceChildren(...ms.map((m,k)=>{
+    const li=document.createElement('li');if(m.done)li.className='done';
+    const n=document.createElement('span');n.className='num';n.textContent=k+1;
+    const body=document.createElement('div');const t=document.createElement('div');t.className='txt';t.textContent=m.note||T.noNote;
+    const meta=document.createElement('div');meta.className='meta';meta.textContent=(m.line&&m.line.length>3?T.line(m.line.length/2):'')+`x ${Math.round(m.x*100)}% · y ${Math.round(m.y*100)}%`+(m.reply?` · Claude: ${m.reply}`:'');body.append(t,meta);
+    const btns=document.createElement('div');btns.className='row';
+    const d=document.createElement('button');d.className='act';d.textContent=m.done?T.undo:T.done;d.onclick=()=>write(()=>db.collection('marks').doc(m.id).update({done:!m.done}));
+    const x=document.createElement('button');x.className='act';x.textContent=T.del;x.onclick=()=>write(()=>db.collection('marks').doc(m.id).delete());
+    btns.append(d,x);li.append(n,body,btns);return li}));
+}
+function pin(x,y,n,cls){const p=document.createElement('span');p.className='pinm '+cls;p.style.left=(x*100)+'%';p.style.top=(y*100)+'%';p.textContent=n;return p}
+
+async function write(fn){if(!db){status(T.notConnected);return}try{status(T.saving);await fn();status(T.saved)}catch(e){status(T.saveFail+(e&&e.code||e))}}
+
+// a line mark keeps its points as one flat list `line` = [x0,y0,x1,y1,...] (0..1); x,y = its first point
+const NS='http://www.w3.org/2000/svg', r3=v=>Math.round(v*1000)/1000;
+function ptsOf(m){const l=m.line||[],o=[];for(let i=0;i+1<l.length;i+=2)o.push([l[i],l[i+1]]);return o}
+function poly(pts,cls){const p=document.createElementNS(NS,'polyline');p.setAttribute('points',pts.map(q=>q.join(',')).join(' '));p.setAttribute('class',cls);p.setAttribute('vector-effect','non-scaling-stroke');return p}
+function drawLines(ms){
+  const g=$('lines');g.replaceChildren(...ms.filter(m=>m.line&&m.line.length>3).map(m=>poly(ptsOf(m),m.done?'done':'')));
+  if(draft&&draft.pts&&draft.pts.length>1)g.append(poly(draft.pts,'draft'));
+}
+function at(e){const r=$('pic').getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]}
+let stroke=null;
+$('stage').addEventListener('pointerdown',e=>{
+  if(e.target.classList.contains('pinm')||e.button>0)return;
+  e.preventDefault();$('stage').setPointerCapture(e.pointerId);stroke={pts:[at(e)],px:[e.clientX,e.clientY],moved:false};
+});
+$('stage').addEventListener('pointermove',e=>{
+  if(!stroke)return;
+  if(!stroke.moved&&Math.hypot(e.clientX-stroke.px[0],e.clientY-stroke.px[1])<6)return;
+  stroke.moved=true;const q=at(e),l=stroke.pts[stroke.pts.length-1];
+  if(Math.hypot(q[0]-l[0],q[1]-l[1])>0.006){stroke.pts.push(q);draft={x:stroke.pts[0][0],y:stroke.pts[0][1],pts:stroke.pts};drawLines(marksOf(curImg))}
+});
+function endStroke(){
+  if(!stroke)return;const s=stroke;stroke=null;
+  draft=s.moved&&s.pts.length>1?{x:s.pts[0][0],y:s.pts[0][1],pts:s.pts}:{x:s.pts[0][0],y:s.pts[0][1]};
+  render();$('note').focus();
+}
+$('stage').addEventListener('pointerup',endStroke);
+$('stage').addEventListener('pointercancel',()=>{stroke=null;drawLines(marksOf(curImg))});
+$('save').onclick=()=>{if(!draft)return;const d=draft,note=$('note').value.trim();draft=null;$('note').value='';render();
+  const doc={imageId:curImg,set:curSet,x:r3(d.x),y:r3(d.y),note,done:false,at:Date.now()};
+  if(d.pts)doc.line=d.pts.flatMap(q=>[r3(q[0]),r3(q[1])]);
+  write(()=>db.collection('marks').add(doc))};
+$('note').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)$('save').click();if(e.key==='Escape')$('cancel').click()});
+$('cancel').onclick=()=>{draft=null;$('note').value='';render()};
+
+(async()=>{
+  db=await window.claude?.use?.('db');
+  if(!db){$('empty').textContent=T.noDb;return}
+  db.collection('images').onSnapshot(s=>{images=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>status(T.imgFail+(e&&e.code||e)));
+  db.collection('marks').onSnapshot(s=>{marks=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>status(T.markFail+(e&&e.code||e)));
+})();
+</script>
