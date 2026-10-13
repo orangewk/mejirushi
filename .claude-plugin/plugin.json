@@ -9,5 +9,12 @@
   },
   "homepage": "https://github.com/orangewk/mejirushi",
   "repository": "https://github.com/orangewk/mejirushi",
-  "keywords": ["artifacts", "images", "annotation", "feedback", "review"]
+  "license": "MIT",
+  "keywords": [
+    "artifacts",
+    "images",
+    "annotation",
+    "feedback",
+    "review"
+  ]
 }

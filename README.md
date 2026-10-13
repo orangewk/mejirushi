@@ -69,4 +69,4 @@ The board is private to you until you share it from the page's **Share** menu. I
 
 ## License
 
-To be decided.
+MIT. See [LICENSE](LICENSE).
