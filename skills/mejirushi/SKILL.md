@@ -15,7 +15,7 @@ The page is [template/index.html](template/index.html). Its UI follows the brows
 
 Check these before creating a board. If one is missing, tell the user the board can't be used here and explain what is missing.
 
-- The `Artifact` and `ArtifactData` tools are available in this session. Artifacts need Claude Code (CLI or desktop app) signed in to a claude.ai Pro, Max, Team, or Enterprise account; see <https://code.claude.com/docs/en/artifacts#availability>.
+- The `Artifact` and `ArtifactData` tools are available in this session. Artifacts need Claude Code (CLI or desktop app) signed in to a claude.ai Pro, Max, Ultra, Team, or Enterprise account; see <https://code.claude.com/docs/en/artifacts#availability>.
 - The account's runtime capabilities include `db` and `user`. Load the `artifact-capabilities` skill; its "Available capabilities" line lists what this account may declare.
 - You can resize and crop images locally (for example Python with Pillow, ImageMagick, or ffmpeg).
 

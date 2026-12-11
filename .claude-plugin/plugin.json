@@ -1,7 +1,7 @@
 {
   "name": "mejirushi",
   "displayName": "Mejirushi mark board",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Point at images instead of describing them: the user leaves numbered point and line marks with notes on an Artifact board, and Claude reads their exact positions and replies.",
   "author": {
     "name": "orange",
@@ -11,10 +11,13 @@
   "repository": "https://github.com/orangewk/mejirushi",
   "license": "MIT",
   "keywords": [
+    "claude-code",
+    "skill",
     "artifacts",
     "images",
     "annotation",
-    "feedback",
+    "image-annotation",
+    "visual-feedback",
     "review"
   ]
 }

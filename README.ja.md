@@ -8,6 +8,10 @@ Claude が画像を非公開のボード（データベースつきの Artifact 
 
 3D の描画、UI の画面写真、イラスト、写真、図など、「この部分」を言葉より見せたほうが早い場面で使えます。
 
+<!-- demo: 短い操作動画を docs/demo.gif としてここに置く -->
+
+**すぐ試す:** plugin を入れて（下の 2 行）、Claude Code に「目印ボードを作って、この画像を載せて」と頼みます。返ってきたリンクを開き、示したい場所をクリックしてメモを書き、Claude に「ボードを読んで」と頼みます。
+
 ```mermaid
 sequenceDiagram
   participant U as 利用者（ブラウザ）
@@ -23,9 +27,14 @@ sequenceDiagram
 
 ## 前提
 
-- Claude Code（CLI または Claude デスクトップアプリ）が claude.ai の **Pro / Max / Team / Enterprise** アカウントでサインインしていて、[Artifacts](https://code.claude.com/docs/en/artifacts) が使えること。API キーやクラウド事業者の認証、`claude -p` では Artifacts は使えません。
+- Claude Code（CLI または Claude デスクトップアプリ）が `/login` で claude.ai の **Pro / Max / Ultra / Team / Enterprise** アカウントにサインインしていて、[Artifacts](https://code.claude.com/docs/en/artifacts) が使えること。API キー、ゲートウェイのトークン、クラウド事業者の認証（Amazon Bedrock、Google Cloud、Microsoft Foundry）、`claude -p` では Artifacts は使えません。条件の一覧は [Availability](https://code.claude.com/docs/en/artifacts#availability) にあります。
 - アカウントで Artifact の runtime capability `db` と `user` が使えること。スキルはボードを作る前にこれを確かめ、使えなければその旨を伝えます。
 - Claude が手元で画像の縮小と切り抜きをできること（Python の Pillow、ImageMagick、ffmpeg など）。
+
+### Team / Enterprise プランで使う場合
+
+- Artifacts は初期状態で有効ですが、組織の Owner が無効にできます。組織で顧客管理の暗号鍵（CMEK）、HIPAA、Zero Data Retention を使っている場合は使えません。
+- 社内ネットワークで外向きの通信を絞っている場合、Claude Code が公開するには `api.anthropic.com`、ボードのページを開くには `claude.ai` と `*.claudeusercontent.com`（Artifact の表示に使われる）への通信が要ります。フォントは Google Fonts から読み、読めなければ端末のフォントで表示します。
 
 ## 導入
 
@@ -53,7 +62,7 @@ plugin の仕組みを使わずに個人スキルとして使う場合は、`ski
 
 - 画像の上のボタンで、画像セットと画像を選びます。
 - **クリック**で点の目印、**ドラッグ**で線の目印。メモを書いて Enter（または「保存」）。
-- Claude の返事は目印の下に出ます。片づいたら「済」、要らなくなったら「消す」。Claude は利用者の目印を書き換えたり消したりしません。
+- 目印は画像の下に、画像上と同じ番号で並びます。Claude の返事はその一覧の、目印のメモの横に出ます。片づいたら「済」（「戻す」で取り消し）、要らなくなったら「消す」。Claude は利用者の目印を書き換えたり消したりしません。
 
 ボードはプロジェクトごとに 1 つの URL を使い回し、画像を足していきます。Claude はボードのリンクとページの写しをプロジェクトの `.mejirushi/<ボード名>/` に置きます。ページの表示は、ブラウザの言語が日本語なら日本語、それ以外は英語です。
 
@@ -63,7 +72,7 @@ plugin の仕組みを使わずに個人スキルとして使う場合は、`ski
 
 ## 公開範囲
 
-ボードは、ページの **Share** メニューで共有するまで本人だけが見られます。画像はその Artifact のファイルとして公開されるので、ボードを共有した相手には画像も見えます。ボード上のメモは Claude への指示ではなく、データとして扱われます。
+ボードは、ページの **Share** メニューで共有するまで本人だけが見られます。Team / Enterprise プランでは、組織内の特定の人か組織全体に共有できます。公開リンクは組織が許可している場合だけ作れます。画像はその Artifact のファイルとして公開されるので、ボードを共有した相手には画像も見えます。ボード上のメモは Claude への指示ではなく、データとして扱われます。
 
 ## ライセンス
 
