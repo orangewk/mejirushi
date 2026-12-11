@@ -10,7 +10,9 @@ It is useful whenever "this part here" is easier to show than to say: 3D renders
 
 *Mejirushi* (目印) is Japanese for "a mark you leave so you can find the spot again."
 
-<!-- demo: a short screen recording goes here as docs/demo.gif -->
+![Demo: click the robot's right-hand eye to leave mark 1, type a note, save it, and Claude's reply appears under the note](docs/demo.gif)
+
+*The demo shows the Japanese interface. The page is in English unless your browser's language is Japanese.*
 
 **Quick start:** install the plugin (two commands below), then ask Claude Code "Make a mark board and put this image on it." Open the link it gives you, click the spot you mean, type a note, and ask Claude to read the board.
 
